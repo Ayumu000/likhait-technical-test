@@ -46,6 +46,21 @@ export async function fetchCategories(): Promise<
   return response.json();
 }
 
+/** 
+ * Create a new category 
+ */
+export async function createCategory(name: string): Promise<Array<{ id: number; name: string }>> {
+  const response = await fetch(`${API_BASE_URL}/categories`, {
+    method: 'POST',
+    headers: { 
+      'Content-Type': 'application/json' 
+    },
+    body: JSON.stringify({ category: { name: name } }),
+  });
+  if (!response.ok) throw new Error('Failed to create category');
+  return response.json();
+}
+
 /**
  * Create a new expense
  */
@@ -83,12 +98,16 @@ export async function updateExpense(
   id: number,
   data: Partial<ExpenseFormData>,
 ): Promise<Expense> {
+  // Convert category name to category_id
+  const categories = await fetchCategories();
+  const category = categories.find((c) => c.name === data.category);
+
   const response = await fetch(`${API_BASE_URL}/expenses/${id}`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ expense: data }),
+    body: JSON.stringify({ expense: { ...data, category_id: category?.id } }),
   });
 
   if (!response.ok) {
